@@ -22,6 +22,9 @@ pipeline {
 
         CF_TURN_KEY_ID = credentials('cloudflare-turn-key-id')
         CF_TURN_API_TOKEN = credentials('cloudflare-turn-api-token')
+        CF_ACCOUNT_ID = '369c866387692806999258754dd0e854'
+        CF_ANALYTICS_TOKEN = credentials('cloudflare-analytics-token')
+        CF_TURN_BUDGET_GB = '800'
 
         SPRING_REDIS_HOST = 'localhost'
         SPRING_REDIS_PORT = '6379'
@@ -62,6 +65,9 @@ pipeline {
 
                     prodProperties = prodProperties.replaceAll(/\{cf-turn-key-id\}/, CF_TURN_KEY_ID)
                     prodProperties = prodProperties.replaceAll(/\{cf-turn-api-token\}/, CF_TURN_API_TOKEN)
+                    prodProperties = prodProperties.replaceAll(/\{cf-account-id\}/, CF_ACCOUNT_ID)
+                    prodProperties = prodProperties.replaceAll(/\{cf-analytics-token\}/, CF_ANALYTICS_TOKEN)
+                    prodProperties = prodProperties.replaceAll(/\{cf-turn-budget-gb\}/, CF_TURN_BUDGET_GB)
 
                     writeFile file: SPRING_PROD_PROPERTIES_PATH, text: prodProperties
                 }

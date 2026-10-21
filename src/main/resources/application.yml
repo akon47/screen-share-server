@@ -8,6 +8,13 @@ cloudflare:
     # STUN-only (no TURN relay). Provide via CF_TURN_KEY_ID / CF_TURN_API_TOKEN.
     key-id: ${CF_TURN_KEY_ID:}
     api-token: ${CF_TURN_API_TOKEN:}
+    # Credential lifetime handed to clients (seconds). One set per user is reused for half of it.
+    credential-ttl-seconds: ${CF_TURN_CREDENTIAL_TTL:43200}
+    # Free-tier guard: account-wide Realtime egress is read from the GraphQL Analytics API with a
+    # read-only token; above monthly-budget-gb no TURN credentials are issued (STUN only).
+    account-id: ${CF_ACCOUNT_ID:}
+    analytics-token: ${CF_ANALYTICS_TOKEN:}
+    monthly-budget-gb: ${CF_TURN_BUDGET_GB:800}
 spring:
   profiles:
     active: local

@@ -21,4 +21,8 @@ cloudflare:
   turn:
     key-id: '{cf-turn-key-id}'
     api-token: '{cf-turn-api-token}'
+    credential-ttl-seconds: 43200
+    account-id: '{cf-account-id}'
+    analytics-token: '{cf-analytics-token}'
+    monthly-budget-gb: {cf-turn-budget-gb}
 allowedOrigins: 'https://screenshare.kimhwan.kr'

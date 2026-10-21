@@ -28,10 +28,10 @@ public class SharingController {
     private final SharingService sharingService;
     private final TurnService turnService;
 
-    @ApiOperation(value = "get ICE servers", notes = "get short-lived STUN/TURN ICE servers for a WebRTC session.")
+    @ApiOperation(value = "get ICE servers", notes = "get short-lived STUN/TURN ICE servers for a WebRTC session. Requires a channel host/guest token.")
     @GetMapping(value = "/turn-credentials")
-    public TurnCredentialsDto getTurnCredentials() {
-        return turnService.generateCredentials();
+    public TurnCredentialsDto getTurnCredentials(@CurrentAuthenticationDetails UserAuthenticationDetails userAuthenticationDetails) {
+        return turnService.generateCredentials(userAuthenticationDetails.getId());
     }
 
     @ApiOperation(value = "create new sharing channel", notes = "create a new sharing channel.")
