@@ -25,4 +25,4 @@ cloudflare:
     account-id: '{cf-account-id}'
     analytics-token: '{cf-analytics-token}'
     monthly-budget-gb: {cf-turn-budget-gb}
-allowedOrigins: 'https://screenshare.kimhwan.kr'
+allowedOrigins: 'https://screenshare.kimhwan.com'

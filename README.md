@@ -2,7 +2,7 @@
 
 <p>
 
-  <img src="https://counter.kimhwan.kr/?key=github-akon47-screen-share-server" />
+  <img src="https://counter.kimhwan.com/?key=github-akon47-screen-share-server" />
   <img alt="GitHub" src="https://img.shields.io/github/license/akon47/screen-share-server">
   <img alt="GitHub stars" src="https://img.shields.io/github/stars/akon47/screen-share-server">
 </p>
@@ -26,10 +26,10 @@ The signaling & backend server for the [Screen Share](https://github.com/akon47/
 
 ## 📄 API Document
 
-[https://api.screenshare.kimhwan.kr/swagger-ui/index.html](https://api.screenshare.kimhwan.kr/swagger-ui/index.html)
+[https://api.screenshare.kimhwan.com/swagger-ui/index.html](https://api.screenshare.kimhwan.com/swagger-ui/index.html)
 
 ## 🚀 Service
-https://screenshare.kimhwan.kr/
+https://screenshare.kimhwan.com/
 
 ## 🎆 Contributing
 - This project is an open source project. Anyone can contribute in any way.
