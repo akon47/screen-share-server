@@ -18,4 +18,6 @@ public class JoinChannelResponseDto implements Serializable {
     UUID channelId;
     @ApiModelProperty(value = "channel guest token", required = true, accessMode = ApiModelProperty.AccessMode.READ_ONLY)
     String guestToken;
+    @ApiModelProperty(value = "channel title", accessMode = ApiModelProperty.AccessMode.READ_ONLY)
+    String title;
 }

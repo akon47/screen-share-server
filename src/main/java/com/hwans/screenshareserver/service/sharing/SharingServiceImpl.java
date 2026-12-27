@@ -43,6 +43,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class SharingServiceImpl implements SharingService, UserDetailsService {
+    private static final int MAX_MESSAGE_PAGE_SIZE = 100;
+
     private final SharingChannelRepository sharingChannelRepository;
     private final SharingUserRepository sharingUserRepository;
     private final SharingMessageRepository sharingMessageRepository;
@@ -94,6 +96,7 @@ public class SharingServiceImpl implements SharingService, UserDetailsService {
                 .userId(savedGuestUser.getId())
                 .channelId(savedGuestUser.getChannel().getId())
                 .guestToken(savedGuestUser.getToken())
+                .title(channel.getTitle())
                 .build();
     }
 
@@ -116,6 +119,7 @@ public class SharingServiceImpl implements SharingService, UserDetailsService {
 
     @Override
     public SliceDto<SimpleMessageDto> getMessages(UUID channelId, Optional<UUID> cursorId, int size) {
+        size = Math.max(1, Math.min(size, MAX_MESSAGE_PAGE_SIZE));
         List<SharingMessage> foundMessages;
         if (cursorId.isPresent()) {
             var foundCursorMessage = sharingMessageRepository

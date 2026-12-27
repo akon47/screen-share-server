@@ -10,7 +10,7 @@
 The signaling & backend server for the [Screen Share](https://github.com/akon47/screen-share) service, built with the Spring Framework. It connects WebRTC peers and relays all in-room messaging — the actual media stream stays peer-to-peer and never passes through this server.
 
 ## ✨ Features
-- **WebRTC signaling** over WebSocket (STOMP / SockJS) — relays SDP offers/answers and ICE candidates between host and viewers.
+- **WebRTC signaling** over WebSocket (SockJS) — relays SDP offers/answers and ICE candidates between host and viewers.
 - **Channel management** — create rooms (public or private, with an optional password), join, and join-by-password.
 - **Public channel listing** — exposes currently active public rooms with their live viewer counts.
 - **JWT-based access** — hosts and guests receive scoped tokens (host / guest roles) when creating or joining a channel.

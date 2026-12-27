@@ -31,7 +31,6 @@ public class JwtTokenProvider implements InitializingBean {
 
     public JwtTokenProvider(@Value("${jwt.base64-secret}") String accessTokenSecretKeyBase64Secret) {
         this.tokenSecretKeyBase64Secret = accessTokenSecretKeyBase64Secret;
-        log.debug("tokenSecretKeyBase64Secret -> " + accessTokenSecretKeyBase64Secret);
     }
 
     @Override

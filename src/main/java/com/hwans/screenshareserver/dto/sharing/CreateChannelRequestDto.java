@@ -7,6 +7,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import javax.validation.constraints.Size;
 import java.io.Serializable;
 
 @Getter
@@ -15,6 +16,7 @@ public class CreateChannelRequestDto implements Serializable {
     @ApiModelProperty(value = "channel password", required = false)
     String password;
     @ApiModelProperty(value = "channel title (shown in the public channel list)", required = false)
+    @Size(max = 100)
     String title;
     // Field is named publicChannel (not isPublic) to avoid the boolean "is"
     // prefix ambiguity in Jackson/MapStruct; the JSON contract stays "isPublic".

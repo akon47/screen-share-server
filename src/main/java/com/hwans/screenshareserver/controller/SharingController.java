@@ -55,9 +55,15 @@ public class SharingController {
 
     @ApiOperation(value = "get sharing channel messages", notes = "get messages from sharing channel.")
     @GetMapping(value = "/channels/{channelId}/messages")
-    public SliceDto<SimpleMessageDto> getChannelMessages(@ApiParam(value = "channel id") @PathVariable UUID channelId,
+    public SliceDto<SimpleMessageDto> getChannelMessages(@CurrentAuthenticationDetails UserAuthenticationDetails userAuthenticationDetails,
+                                                         @ApiParam(value = "channel id") @PathVariable UUID channelId,
                                                          @ApiParam(value = "cursorId for paging") @RequestParam(required = false) Optional<UUID> cursorId,
                                                          @ApiParam(value = "maximum number of pages") @RequestParam(required = false, defaultValue = "20") int size) {
+        // The channel id is part of every invite link; it must not open a password-protected conversation.
+        if (!channelId.equals(userAuthenticationDetails.getChannelId())) {
+            throw new RestApiException(ErrorCodes.BadRequest.BAD_REQUEST);
+        }
+
         return sharingService.getMessages(channelId, cursorId, size);
     }
 
