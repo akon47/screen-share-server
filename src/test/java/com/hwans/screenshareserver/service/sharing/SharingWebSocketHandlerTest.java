@@ -202,4 +202,43 @@ class SharingWebSocketHandlerTest {
         assertTrue(host.take().isEmpty());
         assertNull(host.closedWith);
     }
+
+    @Test
+    void aRemovedGuestCannotComeBackWithTheSameToken() throws IOException {
+        var host = new Tab(hostId, true).join();
+        new Tab(guestId, false).join();
+        host.send("KICK", ",\"userId\":\"" + guestId + "\"");
+        assertTrue(handler.isRemoved(guestId));
+        host.take();
+
+        var again = new Tab(guestId, false).join();
+        assertEquals(List.of("KICKED"), again.take());
+        assertEquals(CloseStatus.NORMAL, again.closedWith);
+        assertTrue(host.take().isEmpty());
+
+        handler.forgetChannel(UUID.randomUUID());
+        assertTrue(handler.isRemoved(guestId));
+        handler.forgetChannel(channelId);
+        assertFalse(handler.isRemoved(guestId));
+    }
+
+    @Test
+    void oneConnectionHoldsOneSeat() throws IOException {
+        var guest = new Tab(guestId, false).join();
+        var other = jwtTokenProvider.createGuestToken(UUID.randomUUID(), channelId);
+        handler.handleTextMessage(guest.session, new TextMessage("{\"type\":\"JOIN_CHANNEL\",\"authorizationToken\":\"" + other + "\"}"));
+        assertEquals(Set.of(guestId), userIds());
+
+        guest.lose();
+        assertTrue(userIds().isEmpty());
+    }
+
+    @Test
+    void anInvalidTokenIsToldApartFromAnError() throws IOException {
+        for (var token : new String[]{"\"x.y.z\"", "\"\"", "null"}) {
+            var tab = new Tab(guestId, false);
+            handler.handleTextMessage(tab.session, new TextMessage("{\"type\":\"JOIN_CHANNEL\",\"authorizationToken\":" + token + "}"));
+            assertEquals(SharingWebSocketHandler.INVALID_TOKEN, tab.closedWith);
+        }
+    }
 }

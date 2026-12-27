@@ -8,6 +8,7 @@ import com.hwans.screenshareserver.dto.common.CollectionDto;
 import com.hwans.screenshareserver.service.authentication.UserAuthenticationDetails;
 import com.hwans.screenshareserver.common.security.jwt.JwtTokenProvider;
 import com.hwans.screenshareserver.dto.sharing.*;
+import io.jsonwebtoken.JwtException;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +32,11 @@ public class SharingWebSocketHandler extends TextWebSocketHandler {
     // A viewer on a slow network may lag this far behind before the connection is given up.
     private static final int SEND_TIME_LIMIT_MS = 10_000;
     private static final int SEND_BUFFER_LIMIT_BYTES = 1024 * 1024;
+
+    /**
+     * The token is no longer valid, so that connecting again with it is pointless.
+     */
+    static final CloseStatus INVALID_TOKEN = new CloseStatus(4401, "invalid token");
 
     // ObjectMapper is thread-safe and expensive to create.
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper()
@@ -86,6 +92,8 @@ public class SharingWebSocketHandler extends TextWebSocketHandler {
     private final Map<String, UUID> sessions = new ConcurrentHashMap<>();
     private final Map<UUID, SharingSession> userSessions = new ConcurrentHashMap<>();
     private final Map<UUID, Set<UUID>> channels = new ConcurrentHashMap<>();
+    // User id -> channel id of those the host removed; their tokens have not expired yet.
+    private final Map<UUID, UUID> removedUsers = new ConcurrentHashMap<>();
 
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
@@ -98,7 +106,13 @@ public class SharingWebSocketHandler extends TextWebSocketHandler {
     @Override
     public void handleTextMessage(WebSocketSession session, TextMessage message) throws IOException {
         var payload = OBJECT_MAPPER.readValue(message.getPayload(), PayloadDto.class);
-        var userAuthenticationDetails = jwtTokenProvider.getUserAuthenticationDetails(payload.getAuthorizationToken());
+        UserAuthenticationDetails userAuthenticationDetails;
+        try {
+            userAuthenticationDetails = jwtTokenProvider.getUserAuthenticationDetails(payload.getAuthorizationToken());
+        } catch (JwtException | IllegalArgumentException e) {
+            session.close(INVALID_TOKEN);
+            return;
+        }
 
         // Everything but joining is reserved for the session that holds the seat: a user who was
         // removed or replaced still has a valid token.
@@ -144,6 +158,15 @@ public class SharingWebSocketHandler extends TextWebSocketHandler {
         SharingSession replacedSession = null;
         boolean isRejoin = false;
         synchronized (membershipLock) {
+            var seatedUserId = sessions.get(session.getId());
+            if (seatedUserId != null && !seatedUserId.equals(userId)) {
+                // One connection, one seat: the first one would never be given up otherwise.
+                return;
+            }
+            if (removedUsers.containsKey(userId)) {
+                sendKickedAndClose(joinedSession);
+                return;
+            }
             var existingSession = userSessions.get(userId);
             if (existingSession != null && existingSession.getSession().getId().equals(session.getId())) {
                 joinedSession = existingSession;
@@ -257,10 +280,28 @@ public class SharingWebSocketHandler extends TextWebSocketHandler {
         if (targetSession == null) {
             return;
         }
-        // Notify the target, then close their session. afterConnectionClosed
-        // takes care of removing them and broadcasting PART_USER to the rest.
-        targetSession.sendMessage(KickPayloadDto.builder().type(PayloadType.KICKED).userId(targetUserId).build());
-        targetSession.close(CloseStatus.NORMAL);
+        removedUsers.put(targetUserId, channelId);
+        // afterConnectionClosed takes care of removing them and broadcasting PART_USER to the rest.
+        sendKickedAndClose(targetSession);
+    }
+
+    private void sendKickedAndClose(SharingSession sharingSession) {
+        sharingSession.sendMessage(KickPayloadDto.builder().type(PayloadType.KICKED).userId(sharingSession.getUserId()).build());
+        sharingSession.close(CloseStatus.NORMAL);
+    }
+
+    /**
+     * Whether the host has removed this user from the channel.
+     */
+    public boolean isRemoved(UUID userId) {
+        return removedUsers.containsKey(userId);
+    }
+
+    /**
+     * Drops what is remembered about a channel that has been deleted.
+     */
+    public void forgetChannel(UUID channelId) {
+        removedUsers.values().removeIf(channelId::equals);
     }
 
     private void OnDraw(UserAuthenticationDetails userAuthenticationDetails, DrawPayloadDto drawPayloadDto) {

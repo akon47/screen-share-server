@@ -14,6 +14,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Periodically removes stale sharing channels (and their users/messages) that
@@ -29,6 +30,10 @@ public class ChannelCleanupService {
     // established a WebSocket connection.
     private static final Duration MIN_AGE_BEFORE_CLEANUP = Duration.ofMinutes(10);
 
+    // Found without anybody in the previous sweep. A channel is only removed when that is still so
+    // in the next one: the host may just be switching networks.
+    private Set<UUID> emptyBefore = Set.of();
+
     private final SharingChannelRepository sharingChannelRepository;
     private final SharingUserRepository sharingUserRepository;
     private final SharingMessageRepository sharingMessageRepository;
@@ -40,9 +45,13 @@ public class ChannelCleanupService {
         var threshold = LocalDateTime.now().minus(MIN_AGE_BEFORE_CLEANUP);
         Set<UUID> activeChannelIds = sharingWebSocketHandler.getActiveChannelIds();
 
-        var staleChannels = sharingChannelRepository.findCreatedBefore(threshold).stream()
+        var emptyChannels = sharingChannelRepository.findCreatedBefore(threshold).stream()
                 .filter(channel -> !activeChannelIds.contains(channel.getId()))
                 .toList();
+        var staleChannels = emptyChannels.stream()
+                .filter(channel -> emptyBefore.contains(channel.getId()))
+                .toList();
+        emptyBefore = emptyChannels.stream().map(SharingChannel::getId).collect(Collectors.toSet());
 
         for (SharingChannel channel : staleChannels) {
             deleteChannel(channel);
@@ -62,5 +71,6 @@ public class ChannelCleanupService {
         sharingChannelRepository.saveAndFlush(channel);
         sharingUserRepository.deleteAllByChannelId(channelId);
         sharingChannelRepository.delete(channel);
+        sharingWebSocketHandler.forgetChannel(channelId);
     }
 }

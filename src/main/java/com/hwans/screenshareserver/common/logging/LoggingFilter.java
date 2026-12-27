@@ -26,6 +26,16 @@ import java.util.stream.Collectors;
 public class LoggingFilter extends OncePerRequestFilter {
     private static final String RequestType = "REQUEST";
     private static final String ResponseType = "RESPONSE";
+    private static final String WEB_SOCKET_PATH = "/ws/";
+
+    /**
+     * SockJS falls back to streamed and long-polled responses where WebSockets are blocked. Those
+     * must reach the client as they are written, which the buffered response would prevent.
+     */
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return request.getRequestURI().startsWith(WEB_SOCKET_PATH);
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
@@ -53,8 +63,7 @@ public class LoggingFilter extends OncePerRequestFilter {
     }
 
     private static void logRequest(RequestWrapper request) throws IOException {
-        var headers = Collections.list(request.getHeaderNames()).stream()
-                .collect(Collectors.toMap(name -> name, request::getHeader));
+        var headers = LogMasking.headers(request);
 
         var parameters = Collections.list(request.getParameterNames()).stream()
                 .collect(Collectors.toMap(name -> name, request::getParameter));
@@ -76,8 +85,7 @@ public class LoggingFilter extends OncePerRequestFilter {
     }
 
     private static void logResponse(RequestWrapper request, ContentCachingResponseWrapper response) throws IOException {
-        var headers = Collections.list(request.getHeaderNames()).stream()
-                .collect(Collectors.toMap(name -> name, request::getHeader));
+        var headers = LogMasking.headers(request);
 
         var marker = Markers.append("io", HttpData
                 .builder()
@@ -122,33 +130,11 @@ public class LoggingFilter extends OncePerRequestFilter {
     }
 
     private static String getPayloadString(String contentType, InputStream inputStream) throws IOException {
-        boolean visible = isVisible(MediaType.valueOf(contentType == null ? "application/json" : contentType));
-        if (visible) {
-            byte[] content = StreamUtils.copyToByteArray(inputStream);
-            if (content.length > 0) {
-                var contentString = new String(content);
-                return contentString;
-            }
-        } else {
+        // Everything this service exchanges is JSON; the rest is static content of the API document.
+        if (contentType == null || !MediaType.APPLICATION_JSON.includes(MediaType.valueOf(contentType))) {
             return null;
         }
-
-        return null;
-    }
-
-    private static boolean isVisible(MediaType mediaType) {
-        final List<MediaType> VISIBLE_TYPES = Arrays.asList(
-                MediaType.valueOf("text/*"),
-                MediaType.APPLICATION_FORM_URLENCODED,
-                MediaType.APPLICATION_JSON,
-                MediaType.APPLICATION_XML,
-                MediaType.valueOf("application/*+json"),
-                MediaType.valueOf("application/*+xml"),
-                MediaType.MULTIPART_FORM_DATA
-        );
-
-        return VISIBLE_TYPES.stream()
-                .anyMatch(visibleType -> visibleType.includes(mediaType));
+        return LogMasking.json(StreamUtils.copyToByteArray(inputStream));
     }
 
     @Getter

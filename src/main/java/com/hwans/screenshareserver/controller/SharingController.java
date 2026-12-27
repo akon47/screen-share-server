@@ -16,6 +16,7 @@ import io.swagger.annotations.ApiParam;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
 import java.util.Optional;
 import java.util.UUID;
@@ -49,8 +50,9 @@ public class SharingController {
     @ApiOperation(value = "join sharing channel", notes = "join a new sharing channel.")
     @PostMapping(value = "/channels/{channelId}/join")
     public JoinChannelResponseDto joinChannel(@ApiParam(value = "channel id") @PathVariable UUID channelId,
-                                              @ApiParam(value = "information for join a shared channel", required = true) @RequestBody @Valid final JoinChannelRequestDto joinChannelRequestDto) {
-        return sharingService.joinChannel(channelId, joinChannelRequestDto);
+                                              @ApiParam(value = "information for join a shared channel", required = true) @RequestBody @Valid final JoinChannelRequestDto joinChannelRequestDto,
+                                              HttpServletRequest request) {
+        return sharingService.joinChannel(channelId, joinChannelRequestDto, request.getRemoteAddr());
     }
 
     @ApiOperation(value = "get sharing channel messages", notes = "get messages from sharing channel.")

@@ -14,6 +14,7 @@ import java.io.Serializable;
 @ApiModel(description = "dto for creating sharing channel")
 public class CreateChannelRequestDto implements Serializable {
     @ApiModelProperty(value = "channel password", required = false)
+    @Size(max = 64)
     String password;
     @ApiModelProperty(value = "channel title (shown in the public channel list)", required = false)
     @Size(max = 100)

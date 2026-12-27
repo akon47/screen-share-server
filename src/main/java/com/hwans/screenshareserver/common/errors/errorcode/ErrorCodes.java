@@ -123,6 +123,29 @@ public class ErrorCodes {
     }
 
     @RequiredArgsConstructor
+    public enum TooManyRequests implements ErrorCode {
+        TOO_MANY_REQUESTS("Too many attempts. Please try again later."),
+        ;
+
+        private final String defaultMessage;
+
+        @Override
+        public String getName() {
+            return this.name().toLowerCase();
+        }
+
+        @Override
+        public HttpStatus getStatus() {
+            return HttpStatus.TOO_MANY_REQUESTS;
+        }
+
+        @Override
+        public String getDefaultMessage() {
+            return this.defaultMessage;
+        }
+    }
+
+    @RequiredArgsConstructor
     public enum InternalServerError implements ErrorCode {
         INTERNAL_SERVER_ERROR("This is an internal server error."),
         ;

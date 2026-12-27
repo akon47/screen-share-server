@@ -5,7 +5,6 @@ import com.hwans.screenshareserver.common.errors.errorcode.ErrorCodes;
 import com.hwans.screenshareserver.common.errors.exception.RestApiException;
 import com.hwans.screenshareserver.dto.common.ErrorResponseDto;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -34,7 +33,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<Object> handleIllegalArgument(IllegalArgumentException e) {
         log.warn("handleIllegalArgument", e);
         ErrorCode errorCode = ErrorCodes.BadRequest.INVALID_PARAMETER;
-        return handleExceptionInternal(errorCode, e.getMessage());
+        return handleExceptionInternal(errorCode, errorCode.getDefaultMessage());
     }
 
     @Override
@@ -43,7 +42,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             HttpHeaders headers,
             HttpStatus status,
             WebRequest request) {
-        log.warn("handleIllegalArgument", e);
         ErrorCode errorCode = ErrorCodes.BadRequest.INVALID_PARAMETER;
 
         StringJoiner errorMessages = new StringJoiner(", ");
@@ -53,6 +51,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             errorMessages.add(MessageFormat.format("[{0}] 필드는 {1}", fieldName, errorMessage));
         });
 
+        // Not the exception itself: its text repeats what was entered, such as a password.
+        log.info("Invalid request: {}", errorMessages);
         return handleExceptionInternal(errorCode, errorMessages.toString());
     }
 
@@ -60,17 +60,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<Object> handleAllException(Exception ex) {
         log.warn("handleAllException", ex);
 
-        ErrorCode errorCode;
-        String errorMessage;
-        if (ex instanceof DataIntegrityViolationException) {
-            errorCode = ErrorCodes.InternalServerError.INTERNAL_SERVER_ERROR;
-            errorMessage = ex.getMessage();
-        } else {
-            errorCode = ErrorCodes.InternalServerError.INTERNAL_SERVER_ERROR;
-            errorMessage = ex.getMessage();
-        }
-
-        return handleExceptionInternal(errorCode, errorMessage);
+        // The text of the exception may tell about the database or the code: it stays in the log.
+        ErrorCode errorCode = ErrorCodes.InternalServerError.INTERNAL_SERVER_ERROR;
+        return handleExceptionInternal(errorCode, errorCode.getDefaultMessage());
     }
 
     private ResponseEntity<Object> handleExceptionInternal(ErrorCode errorCode, String message) {

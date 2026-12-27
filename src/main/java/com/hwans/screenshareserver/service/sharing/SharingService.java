@@ -15,7 +15,7 @@ public interface SharingService {
     CreateChannelResponseDto createChannel(@Valid CreateChannelRequestDto createChannelRequestDto);
 
     @Validated
-    JoinChannelResponseDto joinChannel(@Valid @NotNull UUID channelId, @Valid JoinChannelRequestDto joinChannelRequestDto);
+    JoinChannelResponseDto joinChannel(@Valid @NotNull UUID channelId, @Valid JoinChannelRequestDto joinChannelRequestDto, String clientAddress);
 
     @Validated
     SimpleMessageDto writeMessage(@Valid @NotNull UUID authorUserId, @Valid CreateMessageRequestDto createMessageRequestDto);

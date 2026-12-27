@@ -51,6 +51,7 @@ public class SharingServiceImpl implements SharingService, UserDetailsService {
     private final SharingMapper sharingMapper;
     private final JwtTokenProvider jwtTokenProvider;
     private final PasswordEncoder passwordEncoder;
+    private final PasswordAttemptLimiter passwordAttemptLimiter;
     private final SharingWebSocketHandler sharingWebSocketHandler;
 
     @Override
@@ -73,15 +74,14 @@ public class SharingServiceImpl implements SharingService, UserDetailsService {
 
     @Override
     @Transactional
-    public JoinChannelResponseDto joinChannel(UUID channelId, JoinChannelRequestDto joinChannelRequestDto) {
+    public JoinChannelResponseDto joinChannel(UUID channelId, JoinChannelRequestDto joinChannelRequestDto, String clientAddress) {
         var channel = sharingChannelRepository
                 .findById(channelId)
                 .orElseThrow(() -> new RestApiException(ErrorCodes.NotFound.NOT_FOUND));
 
         // A null stored password means the channel has no password; otherwise verify it.
-        if (channel.getPassword() != null
-                && !passwordEncoder.matches(joinChannelRequestDto.getPassword(), channel.getPassword())) {
-            throw new RestApiException(ErrorCodes.Unauthorized.UNAUTHORIZED);
+        if (channel.getPassword() != null) {
+            checkPassword(channel, joinChannelRequestDto.getPassword(), clientAddress);
         }
 
         var savedGuestUser = sharingUserRepository.save(SharingUser
@@ -98,6 +98,20 @@ public class SharingServiceImpl implements SharingService, UserDetailsService {
                 .guestToken(savedGuestUser.getToken())
                 .title(channel.getTitle())
                 .build();
+    }
+
+    private void checkPassword(SharingChannel channel, String password, String clientAddress) {
+        if (password == null || password.isBlank()) {
+            // Not a guess: this is how a client finds out that it has to ask for the password.
+            throw new RestApiException(ErrorCodes.Unauthorized.UNAUTHORIZED);
+        }
+        if (passwordAttemptLimiter.isBlocked(channel.getId(), clientAddress)) {
+            throw new RestApiException(ErrorCodes.TooManyRequests.TOO_MANY_REQUESTS);
+        }
+        if (!passwordEncoder.matches(password, channel.getPassword())) {
+            passwordAttemptLimiter.failed(channel.getId(), clientAddress);
+            throw new RestApiException(ErrorCodes.Unauthorized.UNAUTHORIZED);
+        }
     }
 
     @Override
@@ -245,6 +259,9 @@ public class SharingServiceImpl implements SharingService, UserDetailsService {
                 throw new RestApiException(ErrorCodes.Unauthorized.UNAUTHORIZED);
 
             UUID userId = UUID.fromString(principal.getUsername());
+            if (sharingWebSocketHandler.isRemoved(userId)) {
+                throw new RestApiException(ErrorCodes.Unauthorized.UNAUTHORIZED);
+            }
             return sharingUserRepository
                     .findById(userId)
                     .map(this::createAuthenticationDetails)

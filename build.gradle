@@ -1,5 +1,5 @@
 plugins {
-    id 'org.springframework.boot' version '2.7.4'
+    id 'org.springframework.boot' version '2.7.18'
     id 'io.spring.dependency-management' version '1.0.14.RELEASE'
     id 'java'
 }
@@ -17,6 +17,11 @@ configurations {
 repositories {
     mavenCentral()
 }
+
+// Later fixes than the ones Spring Boot 2.7 was last released with.
+ext['tomcat.version'] = '9.0.125'
+ext['spring-framework.version'] = '5.3.39'
+ext['spring-security.version'] = '5.7.14'
 
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
@@ -39,7 +44,7 @@ dependencies {
     annotationProcessor 'org.mapstruct:mapstruct-processor:1.5.2.Final'
 
     // MySql
-    runtimeOnly 'mysql:mysql-connector-java'
+    runtimeOnly 'com.mysql:mysql-connector-j'
 
     // JWT
     implementation 'io.jsonwebtoken:jjwt-api:0.11.5'
