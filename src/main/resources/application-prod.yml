@@ -1,28 +1,19 @@
+# Settings of the production profile that are not secret. This file is part of a public image, so it must never
+# hold a password, key or token. The missing values (see "Configuration" in the README) come from
+# /config/application-prod.yml, a file that only exists on the server and is mounted into the container.
 spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: 'jdbc:mysql://{datasource-url}?serverTimezone=Asia/Seoul'
-    username: '{datasource-username}'
-    password: '{datasource-password}'
   sql:
     init:
       mode: never
-  redis:
-    host: '{redis-host}'
-    port: {redis-port}
   jpa:
     database: mysql
     show-sql: false
     hibernate:
       ddl-auto: update
-jwt:
-  base64-secret: '{jwt-base64-common-secret}'
-cloudflare:
-  turn:
-    key-id: '{cf-turn-key-id}'
-    api-token: '{cf-turn-api-token}'
-    credential-ttl-seconds: 43200
-    account-id: '{cf-account-id}'
-    analytics-token: '{cf-analytics-token}'
-    monthly-budget-gb: {cf-turn-budget-gb}
 allowedOrigins: 'https://screenshare.kimhwan.com'
+server:
+  tomcat:
+    use-relative-redirects: true
+  forward-headers-strategy: native

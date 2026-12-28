@@ -12,22 +12,9 @@ pipeline {
         IMAGE_TAG = "${env.APP_VERSION}.${env.BUILD_NUMBER}"
 
         ACTIVE_PROFILE = 'prod'
-        SPRING_PROD_PROPERTIES_PATH = "src/main/resources/application-${ACTIVE_PROFILE}.yml"
-
-        SPRING_DATASOURCE_URL = 'localhost:3306/screen_share_db'
-        SPRING_DATASOURCE_USERNAME = 'screenshare'
-        SPRING_DATASOURCE_PASSWORD = 'screenshare'
-
-        SPRING_JWT_COMMON_SECRET_KEY = credentials('spring-jwt-base64-common-secret')
-
-        CF_TURN_KEY_ID = credentials('cloudflare-turn-key-id')
-        CF_TURN_API_TOKEN = credentials('cloudflare-turn-api-token')
-        CF_ACCOUNT_ID = '369c866387692806999258754dd0e854'
-        CF_ANALYTICS_TOKEN = credentials('cloudflare-analytics-token')
-        CF_TURN_BUDGET_GB = '800'
-
-        SPRING_REDIS_HOST = 'localhost'
-        SPRING_REDIS_PORT = '6379'
+        // The passwords, keys and tokens are in application-prod.yml of this folder on the server.
+        // They must never be written into the image, which is public.
+        CONFIG_DIR = '/srv/screen-share-server/config'
 
         GITHUB_CREDENTIALS_ID = 'git-hub'
         DOCKER_CREDENTIALS_ID = 'docker-hub'
@@ -42,39 +29,6 @@ pipeline {
             post {
                 success {
                     echo 'Successfully Cloned Repository'
-                }
-                failure {
-                    error 'This pipeline stops here...'
-                }
-            }
-        }
-
-        stage('Prepare') {
-            steps {
-                echo "Pre-Processing for ${ACTIVE_PROFILE} profile"
-                script {
-                    prodProperties = readFile file: SPRING_PROD_PROPERTIES_PATH
-                    prodProperties = prodProperties.replaceAll(/\{datasource-url\}/, SPRING_DATASOURCE_URL)
-                    prodProperties = prodProperties.replaceAll(/\{datasource-username\}/, SPRING_DATASOURCE_USERNAME)
-                    prodProperties = prodProperties.replaceAll(/\{datasource-password\}/, SPRING_DATASOURCE_PASSWORD)
-
-                    prodProperties = prodProperties.replaceAll(/\{redis-host\}/, SPRING_REDIS_HOST)
-                    prodProperties = prodProperties.replaceAll(/\{redis-port\}/, SPRING_REDIS_PORT)
-
-                    prodProperties = prodProperties.replaceAll(/\{jwt-base64-common-secret\}/, SPRING_JWT_COMMON_SECRET_KEY)
-
-                    prodProperties = prodProperties.replaceAll(/\{cf-turn-key-id\}/, CF_TURN_KEY_ID)
-                    prodProperties = prodProperties.replaceAll(/\{cf-turn-api-token\}/, CF_TURN_API_TOKEN)
-                    prodProperties = prodProperties.replaceAll(/\{cf-account-id\}/, CF_ACCOUNT_ID)
-                    prodProperties = prodProperties.replaceAll(/\{cf-analytics-token\}/, CF_ANALYTICS_TOKEN)
-                    prodProperties = prodProperties.replaceAll(/\{cf-turn-budget-gb\}/, CF_TURN_BUDGET_GB)
-
-                    writeFile file: SPRING_PROD_PROPERTIES_PATH, text: prodProperties
-                }
-            }
-            post {
-                success {
-                    echo 'Successfully Pre-Processing'
                 }
                 failure {
                     error 'This pipeline stops here...'
@@ -135,9 +89,11 @@ pipeline {
             steps {
                 echo 'Pull Docker Image & Docker Image Run'
                 sshagent(credentials: ['ssh']) {
+                    // Without the configuration the new container could not start, so stop before the old one is removed.
+                    sh "ssh -o StrictHostKeyChecking=no root@10.10.10.120 'test -s ${CONFIG_DIR}/application-prod.yml'"
                     sh "ssh -o StrictHostKeyChecking=no root@10.10.10.120 'docker pull ${IMAGE_NAME}'"
                     sh "ssh -o StrictHostKeyChecking=no root@10.10.10.120 'docker ps -aq --filter name=${APP_NAME} | grep -q . && docker rm -f \$(docker ps -aq --filter name=${APP_NAME}) || true'"
-                    sh "ssh -o StrictHostKeyChecking=no root@10.10.10.120 'docker run -d --restart always --name ${APP_NAME} -v /etc/localtime:/etc/localtime:ro -v /usr/share/zoneinfo/Asia/Seoul:/etc/timezone:ro --net=host ${IMAGE_NAME}'"
+                    sh "ssh -o StrictHostKeyChecking=no root@10.10.10.120 'docker run -d --restart always --name ${APP_NAME} -v ${CONFIG_DIR}:/config:ro -v /etc/localtime:/etc/localtime:ro -v /usr/share/zoneinfo/Asia/Seoul:/etc/timezone:ro --net=host ${IMAGE_NAME}'"
                     sh "ssh -o StrictHostKeyChecking=no root@10.10.10.120 'docker images -qf dangling=true | xargs -I{} docker rmi {} || true'"
                     sh "ssh -o StrictHostKeyChecking=no root@10.10.10.120 'docker rmi ${IMAGE_NAME}:${IMAGE_TAG} || true'"
                 }

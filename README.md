@@ -48,14 +48,14 @@ JDK 17 is needed. The default profile `local` keeps its data in an H2 file in th
 The front end is expected on `http://localhost:8081` (`allowedOrigins`).
 
 ## ⚙️ Configuration
-The profile `prod` uses MySQL and an external Redis. Give the values as environment variables or in a configuration file outside of the image — never commit them:
+The profile `prod` uses MySQL and an external Redis. The image does not contain the values below. Put them into an `application-prod.yml` on the server and mount its folder with `-v <folder>:/config:ro`, or give them as environment variables. Never commit them or build them into the image:
 
 | Property | Meaning |
 | --- | --- |
 | `spring.datasource.url`, `.username`, `.password` | MySQL database |
 | `spring.redis.host`, `spring.redis.port` | Redis |
 | `jwt.base64-secret` | Key that signs the tokens, at least 32 random bytes in Base64 |
-| `allowedOrigins` | Address of the front end |
+| `allowedOrigins` | Address of the front end (the image has `https://screenshare.kimhwan.com`) |
 | `cloudflare.turn.key-id`, `cloudflare.turn.api-token` | Cloudflare TURN key; without it only STUN is used |
 | `cloudflare.turn.account-id`, `cloudflare.turn.analytics-token`, `cloudflare.turn.monthly-budget-gb` | Stops handing out TURN access when the monthly traffic reaches the budget |
 
