@@ -1,6 +1,8 @@
 package com.hwans.screenshareserver.common.config;
 
 import com.hwans.screenshareserver.service.authentication.UserAuthenticationDetails;
+import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
+import org.springframework.beans.factory.support.BeanDefinitionRegistry;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import springfox.documentation.builders.ApiInfoBuilder;
@@ -17,6 +19,22 @@ import java.util.List;
 
 @Configuration
 public class SwaggerConfig {
+    private static final String SWAGGER2_CONTROLLER = "swagger2ControllerWebMvc";
+
+    /**
+     * Leaves only the OpenAPI 3 document (/v3/api-docs), the one Swagger UI reads.
+     * springfox cannot write the bearer scheme below in the Swagger 2 format, so /v2/api-docs always
+     * ended in an internal server error, and it has no setting to turn that address off.
+     */
+    @Bean
+    static BeanFactoryPostProcessor withoutSwagger2Document() {
+        return beanFactory -> {
+            BeanDefinitionRegistry registry = (BeanDefinitionRegistry) beanFactory;
+            if (registry.containsBeanDefinition(SWAGGER2_CONTROLLER)) {
+                registry.removeBeanDefinition(SWAGGER2_CONTROLLER);
+            }
+        };
+    }
 
     @Bean
     public Docket api() {
